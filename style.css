@@ -1,0 +1,128 @@
+:root{
+  --bg:#0e1420; --panel:#171f2e; --panel2:#1d2739; --line:#2c3a52;
+  --txt:#dbe6f5; --dim:#8fa3bf; --amber:#e8a33d; --oil:#b97a2a;
+  --green:#3ddc84; --red:#ff5252; --blue:#4fc3f7; --hot:#ff7043;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--txt); font-family:"Segoe UI",Roboto,Arial,sans-serif; min-height:100vh;}
+
+header{display:flex; align-items:center; gap:14px; padding:10px 18px;
+  background:linear-gradient(180deg,#1a2436,#141c2b); border-bottom:1px solid var(--line);}
+header h1{font-size:18px; letter-spacing:.5px;}
+header .sub{color:var(--dim); font-size:12px;}
+
+#statusPill{margin-left:auto; padding:6px 16px; border-radius:20px; font-weight:700;
+  font-size:13px; letter-spacing:1px; background:#333; white-space:nowrap;}
+.st-run{background:#124a2c; color:var(--green); box-shadow:0 0 12px #3ddc8455;}
+.st-stop{background:#333c4d; color:var(--dim);}
+.st-fault{background:#5a1616; color:var(--red); animation:blink 1s infinite;}
+@keyframes blink{50%{opacity:.55;}}
+
+main{display:grid; grid-template-columns:minmax(560px,1fr) 360px; gap:12px; padding:12px;}
+@media(max-width:1050px){main{grid-template-columns:1fr;}}
+
+.card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px;}
+.card h2{font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:var(--dim);
+  margin-bottom:8px; border-bottom:1px solid var(--line); padding-bottom:6px;
+  display:flex; justify-content:space-between; align-items:center; gap:10px;}
+
+svg{width:100%; height:auto; display:block; background:#101827; border-radius:8px;}
+
+/* ---------- clean schematic interaction ---------- */
+.hot{cursor:pointer;}
+.hot:hover .body,.hot:hover.body{filter:brightness(1.45);}
+.badge circle{fill:#16202f; stroke:#4a5b78; stroke-width:1.2;}
+.badge text{fill:#8fa3bf; font:700 9px Consolas,monospace; text-anchor:middle;}
+.hot:hover .badge circle{stroke:var(--blue);}
+.hot.sel .badge circle{fill:#123a4a; stroke:var(--blue);}
+.hot.sel .badge text{fill:var(--blue);}
+
+#tip{position:absolute; pointer-events:none; background:#0b111cee; border:1px solid var(--blue);
+  border-radius:6px; padding:6px 10px; font-size:11px; max-width:230px; z-index:50;
+  display:none; box-shadow:0 4px 14px #000a;}
+#tip b{color:var(--blue); display:block; margin-bottom:2px; font-size:12px;}
+#tip .tv{color:var(--amber); font-family:Consolas,monospace;}
+
+#detail{background:var(--panel2); border:1px solid var(--line); border-radius:8px;
+  padding:10px; margin-top:10px; min-height:74px;}
+#detail h3{font-size:13px; color:var(--blue); margin-bottom:4px;}
+#detail p{font-size:11px; color:var(--dim); line-height:1.5;}
+#detail .dv{margin-top:6px; font-family:Consolas,monospace; font-size:12px; color:var(--amber);}
+
+/* ---------- gauges ---------- */
+.gauges{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px;}
+.gauge{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px; text-align:center;}
+.gauge .lbl{font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:1px;}
+.gauge .val{font-size:22px; font-weight:700; font-variant-numeric:tabular-nums;}
+.gauge .unit{font-size:11px; color:var(--dim);}
+.bar{height:6px; background:#0b111c; border-radius:3px; margin-top:6px; overflow:hidden;}
+.bar i{display:block; height:100%; width:0%; background:var(--blue); transition:width .2s;}
+.warnv{color:var(--amber)!important;}
+.badv{color:var(--red)!important;}
+
+/* ---------- controls ---------- */
+.ctl{margin-bottom:12px;}
+.ctl label{display:flex; justify-content:space-between; font-size:12px; color:var(--dim); margin-bottom:4px; gap:8px;}
+.ctl label b{color:var(--txt); font-variant-numeric:tabular-nums; white-space:nowrap;}
+input[type=range]{width:100%; accent-color:var(--amber); cursor:pointer;}
+
+.btnrow{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+button{background:var(--panel2); color:var(--txt); border:1px solid var(--line); border-radius:6px;
+  padding:8px 12px; font-size:12px; font-weight:600; cursor:pointer; letter-spacing:.5px;}
+button:hover{border-color:var(--blue);}
+button.primary{background:#124a2c; border-color:#1f7a48; color:var(--green);}
+button.danger{background:#4a1212; border-color:#7a1f1f; color:var(--red);}
+button:disabled{opacity:.4; cursor:not-allowed;}
+button.mini{padding:3px 9px; font-size:10px;}
+button.toggle.on{background:#123a4a; border-color:var(--blue); color:var(--blue);}
+
+/* ---------- fault injection dropdown ---------- */
+details.faultMenu{margin-top:10px; border:1px solid var(--line); border-radius:8px;
+  background:#111927; overflow:hidden;}
+details.faultMenu summary{cursor:pointer; padding:9px 10px; font-size:12px; font-weight:700;
+  color:var(--amber); letter-spacing:.6px; list-style:none;}
+details.faultMenu summary::-webkit-details-marker{display:none;}
+details.faultMenu summary::after{content:"▼"; float:right; color:var(--dim);}
+details.faultMenu[open] summary::after{content:"▲";}
+.faultBody{padding:10px; border-top:1px solid var(--line);}
+.faultBody select{width:100%; background:#0b111c; color:var(--txt); border:1px solid var(--line);
+  border-radius:6px; padding:8px; font-size:12px; margin-bottom:8px; cursor:pointer;}
+#faultDesc{min-height:42px; font-size:11px; color:var(--dim); line-height:1.45; margin-bottom:8px;}
+#faultActiveText{color:var(--red); font-weight:700;}
+
+/* ---------- annunciator ---------- */
+.annun{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+.lamp{padding:7px 8px; border-radius:6px; font-size:11px; font-weight:700; text-align:center;
+  letter-spacing:.5px; background:#232c3d; color:#5a6b85; border:1px solid var(--line);}
+.lamp.warn{background:#4a3a10; color:var(--amber); border-color:#8a6a1a;}
+.lamp.trip{background:#5a1616; color:var(--red); border-color:#a03030; animation:blink .8s infinite;}
+.lamp.ok{background:#12351f; color:var(--green); border-color:#1f6a3a;}
+
+/* ---------- log & trend ---------- */
+#log{height:150px; overflow-y:auto; background:#0b111c; border:1px solid var(--line);
+  border-radius:6px; padding:6px 8px; font-family:Consolas,monospace; font-size:11px; line-height:1.5;}
+#log .t{color:#5a6b85;} #log .w{color:var(--amber);} #log .f{color:var(--red);}
+#log .i{color:var(--blue);} #log .g{color:var(--green);}
+
+canvas{width:100%; height:120px; background:#0b111c; border:1px solid var(--line); border-radius:6px;}
+.legend{display:flex; gap:14px; font-size:10px; color:var(--dim); margin-top:4px; flex-wrap:wrap;}
+.legend i{display:inline-block; width:10px; height:3px; margin-right:4px; vertical-align:middle;}
+.hint{font-size:11px; color:var(--dim); line-height:1.5; margin-top:6px;}
+
+/* ---------- svg text ---------- */
+.flowlabel{font-size:10px; fill:#8fa3bf; font-family:"Segoe UI",Arial;}
+.clabel{font-size:11px; fill:#dbe6f5; font-family:"Segoe UI",Arial; font-weight:600;}
+.cval{font-size:10px; fill:#e8a33d; font-family:Consolas,monospace;}
+
+/* ---------- violent rotor shake : vacuum valve failure ---------- */
+#airendAssembly.vibe{animation:airendShake .055s infinite; transform-box:fill-box; transform-origin:center;}
+@keyframes airendShake{
+  0%{transform:translate(0,0) rotate(0deg);}
+  20%{transform:translate(-3px,2px) rotate(-.7deg);}
+  40%{transform:translate(3px,-2px) rotate(.8deg);}
+  60%{transform:translate(-2px,-3px) rotate(-.5deg);}
+  80%{transform:translate(2px,3px) rotate(.6deg);}
+  100%{transform:translate(0,0) rotate(0deg);}
+}
+#bladeWarning{font:700 12px "Segoe UI",Arial; fill:#ff5252; text-anchor:middle;
+  display:none; animation:blink .35s infinite;}

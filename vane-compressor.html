@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flooded Vane Compressor Simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>⚙ FLOODED ROTARY VANE COMPRESSOR</h1>
+  <span class="sub">Oil-Flooded Sliding Vane Package · Interactive Training Simulator</span>
+  <div id="statusPill" class="st-stop">STOPPED</div>
+</header>
+
+<main>
+  <!-- ================= LEFT : SCHEMATIC ================= -->
+  <div>
+    <div class="card" style="position:relative;">
+      <h2><span>System Schematic — Oil Flow Path</span>
+        <button id="btnLabels" class="mini toggle">SHOW ALL LABELS</button>
+      </h2>
+
+      <svg id="scene" viewBox="0 0 860 640">
+        <defs>
+          <linearGradient id="oilGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#c98a35"/><stop offset="1" stop-color="#8a5a1c"/>
+          </linearGradient>
+          <radialGradient id="heatGlow">
+            <stop offset="0" stop-color="#ff7043" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#ff7043" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- ===== AIR INLET FILTER ===== -->
+        <g class="hot" data-c="inletFilter">
+          <rect class="body" x="16" y="150" width="96" height="70" rx="6" fill="#1d2739" stroke="#2c3a52"/>
+        </g>
+        <path id="airInPath" d="M112 185 H150" stroke="#4fc3f7" stroke-width="10" fill="none" opacity=".25"/>
+
+        <!-- ===== INLET / UNLOADER VALVE + SERVO PISTON ===== -->
+        <g class="hot" data-c="unloader" id="inletValve">
+          <rect class="body" x="150" y="152" width="40" height="66" rx="4" fill="#232c3d" stroke="#4a5b78"/>
+          <rect id="inletPlate" x="156" y="158" width="28" height="30" fill="#3ddc84"/>
+          <rect class="body" x="152" y="222" width="36" height="26" rx="3" fill="#232c3d" stroke="#4a5b78"/>
+          <rect id="unloaderPiston" x="156" y="240" width="28" height="6" fill="#8fa3bf"/>
+        </g>
+        <path id="airIn2" d="M190 185 H236" stroke="#4fc3f7" stroke-width="10" fill="none" opacity=".25"/>
+
+                <!-- ===== AIREND : ECCENTRIC ROTOR IN STATOR ===== -->
+        <g class="hot" data-c="airend" id="airendAssembly">
+          <!-- housing -->
+          <circle class="body" cx="330" cy="210" r="112" fill="#1d2739" stroke="#4a5b78" stroke-width="3"/>
+          <circle id="heatHalo" cx="330" cy="210" r="100" fill="url(#heatGlow)" opacity="0"/>
+          <!-- bore / stator inner wall (vane tips ride this line) -->
+          <circle cx="330" cy="210" r="96" fill="#101827" stroke="#5a6b85" stroke-width="2"/>
+
+          <!-- port arc: suction (large crescent) → compression → discharge (tight) -->
+          <path d="M 243.5 252.6 A 96 96 0 0 1 240.6 172.9"
+                stroke="#4fc3f7" stroke-width="7" fill="none" opacity=".55" stroke-linecap="round"/>
+          <path d="M 240.6 172.9 A 96 96 0 0 1 383.5 129.9"
+                stroke="#e8a33d" stroke-width="7" fill="none" opacity=".5" stroke-linecap="round"/>
+          <path d="M 383.5 129.9 A 96 96 0 0 1 402.8 146.9"
+                stroke="#ff7043" stroke-width="8" fill="none" opacity=".85" stroke-linecap="round"/>
+
+          <!-- eccentric rotor -->
+          <g id="rotor" transform="translate(310.7 233)">
+            <circle cx="0" cy="0" r="52" fill="#33415c" stroke="#5a6b85" stroke-width="2"/>
+            <g id="vanes"></g>
+            <circle cx="0" cy="0" r="11" fill="#8fa3bf"/>
+          </g>
+
+          <!-- eccentricity vector: bore centre → rotor centre -->
+          <line x1="330" y1="210" x2="310.7" y2="233" stroke="#e8a33d" stroke-width="1.2" stroke-dasharray="3 3" opacity=".8"/>
+          <circle cx="330" cy="210" r="2.5" fill="#e8a33d"/>
+
+          <!-- minimum clearance marker at discharge -->
+          <line x1="344.1" y1="193.2" x2="391.7" y2="136.5" stroke="#ff7043" stroke-width="1.2" stroke-dasharray="2 2" opacity=".9"/>
+
+          <text id="bladeWarning" x="330" y="214">BLADE INSTABILITY</text>
+        </g>
+
+        <!-- ===== VACUUM VALVE + RECIRCULATION ===== -->
+        <path id="vacPath" d="M214 168 V96 H300 V122" stroke="#4fc3f7" stroke-width="6" fill="none" opacity=".18"/>
+        <g class="hot" data-c="vacuum" id="vacValve">
+          <rect class="body" x="196" y="82" width="36" height="24" rx="4" fill="#232c3d" stroke="#4a5b78"/>
+          <circle id="vacBall" cx="214" cy="94" r="7" fill="#ff5252"/>
+        </g>
+
+        <!-- ===== LABYRINTH ===== -->
+        <g class="hot" data-c="labyrinth" id="labyrinth">
+          <rect class="body" x="252" y="100" width="156" height="24" fill="#232c3d" stroke="#4a5b78"/>
+          <path d="M256 124 v-12 h12 v12 h12 v-12 h12 v12 h12 v-12 h12 v12 h12 v-12 h12 v12 h12 v-12 h12 v12 h12 v-12 h12 v12"
+                stroke="#8fa3bf" stroke-width="2" fill="none"/>
+        </g>
+
+        <!-- ===== OIL RETURN VALVES ===== -->
+        <path id="oilReturnPath" d="M330 124 V150 H356 V196" stroke="#b97a2a" stroke-width="5" fill="none" opacity=".3"/>
+        <g class="hot" data-c="oilReturn">
+          <circle class="body" cx="356" cy="160" r="8" fill="#232c3d" stroke="#4a5b78"/>
+          <circle id="oilRetDot" cx="356" cy="160" r="3.5" fill="#3a4a63"/>
+        </g>
+
+        <!-- ===== ROTOR DISCHARGE → OIL RELIEF → SEPARATOR ===== -->
+        <path id="dischPath" d="M418 176 H470 V150 H520" stroke="#e8a33d" stroke-width="12" fill="none" opacity=".3"/>
+        <g class="hot" data-c="oilRelief" id="oilRelief">
+          <rect class="body" x="452" y="158" width="36" height="30" rx="4" fill="#232c3d" stroke="#4a5b78"/>
+          <circle id="reliefDot" cx="470" cy="173" r="7" fill="#3a4a63"/>
+          <path d="M456 154 l4 -6 l4 6 l4 -6 l4 6 l4 -6 l4 6" stroke="#8fa3bf" fill="none" stroke-width="1.5"/>
+        </g>
+        <path id="reliefBypass" d="M470 188 V300 H560" stroke="#b97a2a" stroke-width="5" fill="none" opacity=".15"/>
+
+        <!-- ===== OIL INJECTION PORT ===== -->
+        <path id="injPath" d="M420 420 V262 H376" stroke="#b97a2a" stroke-width="8" fill="none" opacity=".3"/>
+        <g class="hot" data-c="injection">
+          <circle class="body" cx="420" cy="330" r="9" fill="#232c3d" stroke="#4a5b78"/>
+          <circle cx="420" cy="330" r="4" fill="#b97a2a"/>
+        </g>
+
+        <!-- ===== SEPARATOR / OIL SUMP ===== -->
+        <g class="hot" data-c="sump">
+          <rect class="body" x="520" y="60" width="210" height="380" rx="26" fill="#1d2739" stroke="#4a5b78" stroke-width="3"/>
+          <g stroke="#3ddc84" stroke-width="4" opacity=".8">
+            <line x1="560" y1="94" x2="560" y2="176"/>
+            <line x1="582" y1="94" x2="582" y2="176"/>
+            <line x1="604" y1="94" x2="604" y2="176"/>
+          </g>
+          <clipPath id="sumpClip"><rect x="524" y="64" width="202" height="372" rx="22"/></clipPath>
+          <g clip-path="url(#sumpClip)">
+            <rect id="oilBody" x="524" y="300" width="202" height="140" fill="url(#oilGrad)"/>
+            <path id="oilWave" d="" fill="#d99a45" opacity=".7"/>
+          </g>
+        </g>
+
+        <!-- ===== SIGHT GLASS ===== -->
+        <g class="hot" data-c="sight">
+          <rect class="body" x="736" y="220" width="14" height="200" rx="6" fill="#0b111c" stroke="#4a5b78"/>
+          <rect id="sightOil" x="738" y="300" width="10" height="118" fill="#c98a35"/>
+          <line x1="734" y1="360" x2="752" y2="360" stroke="#ff5252" stroke-width="1.5" stroke-dasharray="3 2"/>
+        </g>
+
+        <!-- ===== MPV + DISCHARGE LINE ===== -->
+        <path id="mpvOutPath" d="M660 60 V30 H840" stroke="#4fc3f7" stroke-width="10" fill="none" opacity=".25"/>
+        <g class="hot" data-c="mpv" id="mpv">
+          <rect class="body" x="642" y="44" width="36" height="26" rx="4" fill="#232c3d" stroke="#4a5b78"/>
+          <circle id="mpvBall" cx="660" cy="60" r="8" fill="#ff5252"/>
+          <path d="M646 40 l4 -6 l4 6 l4 -6 l4 6 l4 -6 l4 6" stroke="#8fa3bf" fill="none" stroke-width="1.5"/>
+        </g>
+
+        <!-- ===== SUMP PSV / SAFETY RELIEF VALVE ===== -->
+        <path id="psvVentPath" d="M704 86 H820 V58" stroke="#ff5252" stroke-width="7" fill="none" opacity=".18"/>
+        <g class="hot" data-c="psv" id="sumpPSV">
+          <rect class="body" x="686" y="70" width="36" height="32" rx="4" fill="#232c3d" stroke="#4a5b78"/>
+          <circle id="psvDot" cx="704" cy="86" r="7" fill="#3a4a63"/>
+          <path d="M690 66 l4 -6 l4 6 l4 -6 l4 6 l4 -6 l4 6" stroke="#8fa3bf" fill="none" stroke-width="1.5"/>
+        </g>
+        <text x="820" y="52" text-anchor="end" class="flowlabel" id="psvLabel" style="display:none;">PSV VENT</text>
+
+        <!-- ===== DIGITAL GAUGE DOWNSTREAM OF MPV ===== -->
+        <g class="hot" data-c="gauge" id="dischGauge">
+          <line x1="770" y1="30" x2="770" y2="48" stroke="#4a5b78" stroke-width="3"/>
+          <rect class="body" x="726" y="48" width="88" height="46" rx="6" fill="#0b111c" stroke="#4fc3f7" stroke-width="1.5"/>
+          <text x="770" y="62" text-anchor="middle" class="flowlabel">DISCHARGE PSI</text>
+          <text x="770" y="84" text-anchor="middle" id="gaugePsi" style="font:700 20px Consolas,monospace; fill:#4fc3f7;">0</text>
+        </g>
+
+        <!-- ===== OIL MAIN FROM SUMP ===== -->
+        <path id="oilMain" d="M600 440 V500 H560" stroke="#b97a2a" stroke-width="9" fill="none" opacity=".3"/>
+
+        <!-- ===== THERMAL BYPASS VALVE ===== -->
+        <g class="hot" data-c="tbv" id="tbv">
+          <circle class="body" cx="545" cy="500" r="17" fill="#232c3d" stroke="#4a5b78" stroke-width="2"/>
+          <line id="tbvFlap" x1="545" y1="500" x2="545" y2="484" stroke="#3ddc84" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <path id="bypassPath" d="M528 500 H380" stroke="#b97a2a" stroke-width="8" fill="none" opacity=".18"/>
+        <path id="coolerPath" d="M545 517 V575 H400 V517" stroke="#b97a2a" stroke-width="8" fill="none" opacity=".18"/>
+
+        <!-- ===== OIL COOLER ===== -->
+        <g class="hot" data-c="cooler" id="cooler">
+          <rect class="body" x="412" y="560" width="120" height="30" rx="5" fill="#1d2739" stroke="#4a5b78"/>
+          <g stroke="#4fc3f7" stroke-width="2" opacity=".7">
+            <line x1="424" y1="564" x2="424" y2="586"/><line x1="440" y1="564" x2="440" y2="586"/>
+            <line x1="456" y1="564" x2="456" y2="586"/><line x1="472" y1="564" x2="472" y2="586"/>
+            <line x1="488" y1="564" x2="488" y2="586"/><line x1="504" y1="564" x2="504" y2="586"/>
+            <line x1="520" y1="564" x2="520" y2="586"/>
+          </g>
+        </g>
+
+        <!-- ===== OIL FILTER ===== -->
+        <path id="filterPath" d="M380 500 H330" stroke="#b97a2a" stroke-width="8" fill="none" opacity=".3"/>
+        <g class="hot" data-c="oilFilter">
+          <rect class="body" x="322" y="480" width="26" height="40" rx="4" fill="#232c3d" stroke="#4a5b78"/>
+          <line x1="328" y1="486" x2="328" y2="514" stroke="#8fa3bf" stroke-width="2"/>
+          <line x1="335" y1="486" x2="335" y2="514" stroke="#8fa3bf" stroke-width="2"/>
+          <line x1="342" y1="486" x2="342" y2="514" stroke="#8fa3bf" stroke-width="2"/>
+        </g>
+        <path id="toInj" d="M322 500 H420 V420" stroke="#b97a2a" stroke-width="8" fill="none" opacity=".3"/>
+        <path id="servoFeed" d="M420 460 H240 V560 H180" stroke="#b97a2a" stroke-width="5" fill="none" opacity=".3"/>
+
+        <!-- ===== OIL RELEASE VALVE ===== -->
+        <path id="oilReleasePath" d="M330 314 V368 H560 V440" stroke="#b97a2a" stroke-width="5" fill="none" opacity=".2"/>
+        <g class="hot" data-c="oilRelease" id="oilRelease">
+          <rect class="body" x="312" y="352" width="36" height="26" rx="4" fill="#232c3d" stroke="#4a5b78"/>
+          <circle id="releaseDot" cx="330" cy="365" r="7" fill="#3a4a63"/>
+        </g>
+
+        <!-- ===== SERVO VALVE ===== -->
+        <g class="hot" data-c="servo" id="servo">
+          <rect class="body" x="60" y="542" width="120" height="36" rx="6" fill="#232c3d" stroke="#4a5b78" stroke-width="2"/>
+          <path id="springCoil" d="" stroke="#e8a33d" stroke-width="2.5" fill="none"/>
+          <rect id="servoSpool" x="140" y="548" width="16" height="24" rx="3" fill="#8fa3bf"/>
+        </g>
+
+        <!-- ===== LIVE PILOT LINE (AIR/OIL MIXTURE) ===== -->
+        <path id="pilotLine" d="M120 542 V400 H100 V235 H152" stroke="#7a5a2a" stroke-width="6" fill="none" opacity=".55"/>
+        <g class="hot" data-c="pilot">
+          <rect class="body" x="92" y="330" width="16" height="110" fill="#232c3d" stroke="#4a5b78" opacity=".08"/>
+        </g>
+
+        <!-- ===== FULL LABEL LAYER (toggle) ===== -->
+        <g id="labelLayer" style="display:none;">
+          <text x="64" y="178" text-anchor="middle" class="clabel">AIR INLET</text>
+          <text x="64" y="194" text-anchor="middle" class="flowlabel">Inlet Filter</text>
+          <text x="170" y="264" text-anchor="middle" class="flowlabel">UNLOADER VALVE</text>
+          <text x="170" y="277" text-anchor="middle" class="cval" id="inletText">100% OPEN</text>
+          <text x="330" y="340" text-anchor="middle" class="clabel">AIREND — ROTOR OFFSET IN STATOR</text>
+          <text x="330" y="354" text-anchor="middle" class="cval" id="rpmText">0 RPM</text>
+          <text x="228" y="272" text-anchor="end" class="flowlabel" fill="#4fc3f7">SUCTION</text>
+          <text x="286" y="112" text-anchor="middle" class="flowlabel" fill="#e8a33d">COMPRESSION</text>
+          <text x="424" y="128" class="flowlabel" fill="#ff7043">DISCHARGE</text>
+          <text x="424" y="140" class="flowlabel" fill="#ff7043">MIN CLEARANCE</text>
+          <text x="214" y="72" text-anchor="middle" class="flowlabel">VACUUM VALVE</text>
+          <text x="214" y="60" text-anchor="middle" class="cval" id="vacText">CLOSED</text>
+          <text x="262" y="88" text-anchor="middle" class="flowlabel">RECIRCULATING AIR</text>
+          <text x="246" y="116" text-anchor="end" class="flowlabel">LABYRINTH</text>
+          <text x="368" y="152" class="flowlabel">OIL RETURN VALVES</text>
+          <text x="470" y="204" text-anchor="middle" class="flowlabel">OIL RELIEF VALVE</text>
+          <text x="470" y="216" text-anchor="middle" class="cval" id="reliefText">SEATED</text>
+          <text x="430" y="300" class="flowlabel">OIL INJECTION</text>
+          <text x="625" y="82" text-anchor="middle" class="clabel">SEPARATOR / OIL SUMP</text>
+          <text x="582" y="192" text-anchor="middle" class="flowlabel">SEPARATOR PADS</text>
+          <text x="743" y="212" text-anchor="middle" class="flowlabel">SIGHT GLASS</text>
+          <text x="625" y="386" text-anchor="middle" class="cval" id="sumpPsiText">0 PSI</text>
+          <text x="625" y="402" text-anchor="middle" class="cval" id="oilLevelText">OIL 70%</text>
+          <text x="660" y="24" text-anchor="middle" class="flowlabel">MPV · 60 PSI SPRING</text>
+          <text x="704" y="116" text-anchor="middle" class="flowlabel">SUMP PSV · 165 PSI</text>
+          <text x="846" y="20" text-anchor="end" class="flowlabel">→ PLANT AIR</text>
+          <text x="545" y="536" text-anchor="middle" class="flowlabel">THERMAL BYPASS</text>
+          <text x="545" y="549" text-anchor="middle" class="cval" id="tbvText">BYPASS · 190°F</text>
+          <text x="472" y="606" text-anchor="middle" class="flowlabel">OIL COOLER</text>
+          <text x="335" y="536" text-anchor="middle" class="flowlabel">OIL FILTER</text>
+          <text x="300" y="360" text-anchor="end" class="flowlabel">OIL RELEASE VALVE</text>
+          <text x="300" y="374" text-anchor="end" class="cval" id="releaseText">CLOSED</text>
+          <text x="120" y="596" text-anchor="middle" class="flowlabel">SERVO VALVE</text>
+          <text x="120" y="609" text-anchor="middle" class="cval" id="servoText">SP 100 PSI</text>
+          <text x="86" y="330" class="flowlabel" transform="rotate(-90 86 330)">SERVO PILOT — AIR/OIL MIXTURE</text>
+          <text x="120" y="530" text-anchor="middle" class="cval" id="pilotPsiText">PILOT 0 PSI</text>
+        </g>
+
+        <g id="badges"></g>
+        <g id="particles"></g>
+      </svg>
+
+      <div id="tip"></div>
+
+      <div id="detail">
+        <h3>Component Inspector</h3>
+        <p>Hover any numbered component for a quick readout — <b>click</b> to pin its full description and live values here.</p>
+        <div class="dv"></div>
+      </div>
+
+      <div class="gauges">
+        <div class="gauge"><div class="lbl">Discharge Press.</div><div class="val" id="gPsi">0</div><div class="unit">PSI</div><div class="bar"><i id="bPsi"></i></div></div>
+        <div class="gauge"><div class="lbl">Oil / Airend Temp</div><div class="val" id="gTemp">75</div><div class="unit">°F</div><div class="bar"><i id="bTemp" style="background:var(--hot)"></i></div></div>
+        <div class="gauge"><div class="lbl">Capacity</div><div class="val" id="gCfm">0</div><div class="unit">CFM</div><div class="bar"><i id="bCfm" style="background:var(--green)"></i></div></div>
+        <div class="gauge"><div class="lbl">Motor Speed</div><div class="val" id="gRpm">0</div><div class="unit">RPM</div><div class="bar"><i id="bRpm" style="background:var(--amber)"></i></div></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h2>Trend — Discharge PSI / Oil Temp °F</h2>
+      <canvas id="trend" width="780" height="120"></canvas>
+      <div class="legend">
+        <span><i style="background:#4fc3f7"></i>Discharge PSI</span>
+        <span><i style="background:#ff7043"></i>Oil Temp °F</span>
+        <span><i style="background:#ff5252;height:1px;border-top:1px dashed #ff5252"></i>225 Alarm / 235 Trip</span>
+        <span><i style="background:#e8a33d;height:1px;border-top:1px dashed #e8a33d"></i>Setpoint</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RIGHT : CONTROLS ================= -->
+  <div>
+    <div class="card">
+      <h2>Operator Controls</h2>
+
+      <div class="btnrow">
+        <button id="btnStart" class="primary">▶ START</button>
+        <button id="btnStop">■ STOP</button>
+        <button id="btnReset" class="danger">⟲ RESET FAULT</button>
+      </div>
+
+      <div class="ctl">
+        <label>VFD SPEED COMMAND <b><span id="vfdVal">60</span> Hz · <span id="vfdPct">100</span>%</b></label>
+        <input type="range" id="vfd" min="20" max="60" value="60" step="1">
+      </div>
+
+      <div class="ctl">
+        <label>SERVO SPRING TENSION (PRESSURE SETPOINT) <b><span id="spVal">100</span> PSI</b></label>
+        <input type="range" id="setpoint" min="60" max="150" value="100" step="1">
+        <div class="hint">More spring tension = higher sump pressure required before the air/oil pilot strokes the unloader piston and throttles the inlet.</div>
+      </div>
+
+      <div class="ctl">
+        <label>AIR DEMAND (PLANT CONSUMPTION) <b><span id="demVal">60</span>%</b></label>
+        <input type="range" id="demand" min="0" max="100" value="60" step="1">
+      </div>
+
+      <div class="ctl">
+        <label>OIL LEVEL <b><span id="oilVal">70</span>%</b></label>
+        <div class="btnrow">
+          <button id="btnAddOil">＋ ADD OIL</button>
+          <button id="btnDrainOil">－ DRAIN OIL</button>
+        </div>
+        <div class="hint">
+          Low oil reduces cooling &amp; sealing → temperature climbs.
+          <b style="color:var(--amber)">225°F ALARM</b> · <b style="color:var(--red)">235°F TRIP</b>.
+        </div>
+      </div>
+
+      <!-- ===== HIDDEN FAULT INJECTION MENU ===== -->
+      <details class="faultMenu">
+        <summary>FAULT INJECTION / MAINTENANCE SCENARIOS</summary>
+        <div class="faultBody">
+          <select id="faultSelect">
+            <option value="none">No active fault</option>
+            <option value="oilLeak">Oil leak</option>
+            <option value="reliefFailClosed">Oil relief valve fails to open on shutdown</option>
+            <option value="servoStuckOpen">Servo valve stuck open / passing</option>
+            <option value="servoStuckClosed">Servo valve stuck closed / contaminated</option>
+            <option value="vacuumFail">Vacuum valve fails during unload / stop</option>
+            <option value="mpvStuckOpen">MPV stuck open / plant air backflow</option>
+          </select>
+
+          <div id="faultDesc">Select a fault to inject a maintenance scenario. Active faults remain latched until cleared.</div>
+
+          <div class="btnrow">
+            <button id="btnApplyFault" class="danger">APPLY FAULT</button>
+            <button id="btnClearFault">CLEAR / REPAIR</button>
+          </div>
+
+          <div class="hint">Active fault: <span id="faultActiveText">NONE</span></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h2>Annunciator Panel</h2>
+      <div class="annun">
+        <div class="lamp" id="alPower">POWER ON</div>
+        <div class="lamp" id="alMpv">MPV OPEN &gt;60 PSI</div>
+        <div class="lamp" id="alTbv">THERMAL VLV &gt;190°F</div>
+        <div class="lamp" id="alUnload">INLET MODULATING</div>
+        <div class="lamp" id="alVac">VACUUM VALVE OPEN</div>
+        <div class="lamp" id="alRelease">OIL RELEASE OPEN</div>
+        <div class="lamp" id="alReliefBlow">RELIEF BLOWDOWN</div>
+        <div class="lamp" id="alLowOil">LOW OIL LEVEL</div>
+        <div class="lamp" id="alHiT">HI TEMP 225°F</div>
+        <div class="lamp" id="alTrip">TRIP 235°F</div>
+        <div class="lamp" id="alCarry">OIL CARRYOVER</div>
+        <div class="lamp" id="alAirend">AIREND PRESSURE</div>
+        <div class="lamp" id="alPSV">SUMP PSV LIFTED</div>
+        <div class="lamp" id="alOverP">OVERPRESSURE FAULT</div>
+        <div class="lamp" id="alServo">SERVO VALVE FAULT</div>
+        <div class="lamp" id="alVacFault">VACUUM / BLADE INSTABILITY</div>
+        <div class="lamp" id="alMPVF">MPV BACKFLOW</div>
+        <div class="lamp" id="alReliefFault">OIL RELIEF FAIL CLOSED</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h2>Event Log</h2>
+      <div id="log"></div>
+      <div class="hint" style="margin-top:8px;">
+        <b>Shutdown sequence:</b> press STOP (or trip the machine) and watch the <b>oil relief valve unseat</b> — trapped oil/air at the vane discharge port blows down to the sump while the <b>oil release valve</b> bleeds the sump. Both re-seat once evacuated. Inject faults from the dropdown to see failure behaviour.
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
